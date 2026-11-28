@@ -1,0 +1,14 @@
+{
+  "name": "Cuenta atrás",
+  "short_name": "Cuenta atrás",
+  "description": "Calendario de objetivos con cuenta atrás y porcentaje de tareas hechas.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1220",
+  "theme_color": "#0f1220",
+  "icons": [
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

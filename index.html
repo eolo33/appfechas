@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<title>Cuenta atrás</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="icono.svg">
+<style>
+  :root {
+    --fondo: #0f1220; --panel: #181c30; --panel2: #20253d; --linea: #2a3050;
+    --texto: #eef0fa; --suave: #9aa1c0; --verde: #7cf0b0; --acento: #8fa8ff; --rojo: #ff7a8a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom)); }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 4px 0 14px; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+  .aviso { background: #2b2440; border: 1px solid #4b3d78; border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 14px; display: flex; gap: 12px; align-items: center; font-size: 14px; }
+  .aviso button { background: var(--acento); color: #101425; padding: 8px 12px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+
+  .cal { background: var(--panel); border-radius: 18px; padding: 12px; }
+  .cal-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-cab strong { text-transform: capitalize; }
+  .cal-cab button { background: var(--panel2); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; }
+  .rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .rejilla .sem { font-size: 12px; color: var(--suave); padding: 4px 0; }
+  .dia { aspect-ratio: 1; border-radius: 10px; background: transparent; position: relative; font-size: 15px; }
+  .dia.fuera { color: #4a5070; }
+  .dia.hoy { outline: 2px solid var(--acento); }
+  .dia.sel { background: var(--acento); color: #101425; font-weight: 700; }
+  .dia .punto { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px;
+    border-radius: 50%; background: var(--verde); }
+  .dia.sel .punto { background: #101425; }
+
+  .seccion { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 10px; }
+  .seccion h2 { font-size: 17px; margin: 0; }
+  .seccion button { background: none; color: var(--acento); font-size: 14px; }
+
+  .tarjeta { background: var(--panel); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+  .tarjeta.pasada { opacity: .55; }
+  .t-cab { display: flex; justify-content: space-between; gap: 10px; }
+  .t-titulo { font-weight: 700; font-size: 17px; word-break: break-word; }
+  .t-fecha { color: var(--suave); font-size: 13px; }
+  .t-menu { display: flex; gap: 6px; }
+  .t-menu button { background: var(--panel2); width: 34px; height: 34px; border-radius: 10px; font-size: 15px; }
+  .t-menu button.on { color: var(--verde); }
+  .cuenta { font-size: 26px; font-weight: 800; margin: 12px 0 2px; letter-spacing: -.3px; }
+  .pct { color: var(--suave); font-size: 14px; }
+  .pct b { color: var(--verde); }
+  .barra { height: 10px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin: 8px 0 12px; }
+  .barra i { display: block; height: 100%; background: linear-gradient(90deg, #4fd38f, var(--verde)); border-radius: 99px; transition: width .35s; }
+  .tarea { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--linea); }
+  .tick { flex: none; width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--linea); background: none;
+    display: grid; place-items: center; transition: .15s; }
+  .tick svg { width: 16px; height: 16px; opacity: 0; transform: scale(.5); transition: .15s; }
+  .tarea.hecha .tick { background: var(--verde); border-color: var(--verde); }
+  .tarea.hecha .tick svg { opacity: 1; transform: none; }
+  .tarea span { flex: 1; word-break: break-word; }
+  .tarea.hecha span { color: var(--suave); text-decoration: line-through; }
+  .tarea .borrar { background: none; color: #5a6080; font-size: 18px; padding: 0 4px; }
+  .nueva-tarea { display: flex; gap: 8px; margin-top: 8px; }
+  .nueva-tarea input { flex: 1; }
+  .nueva-tarea button { background: var(--panel2); border-radius: 10px; padding: 0 14px; font-size: 20px; }
+
+  input, textarea { font: inherit; color: var(--texto); background: var(--panel2); border: 1px solid var(--linea);
+    border-radius: 10px; padding: 10px 12px; width: 100%; color-scheme: dark; }
+  input:focus, textarea:focus { outline: 2px solid var(--acento); border-color: transparent; }
+
+  .vacio { color: var(--suave); text-align: center; padding: 28px 10px; background: var(--panel); border-radius: 18px; }
+
+  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 60px; height: 60px;
+    border-radius: 20px; background: var(--verde); color: #0d1a14; font-size: 32px; font-weight: 300;
+    box-shadow: 0 8px 24px #0008; }
+
+  .capa { position: fixed; inset: 0; background: #0009; display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .capa.abierta { display: flex; }
+  .hoja { background: var(--panel); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .hoja h3 { margin: 0 0 14px; }
+  .hoja label { display: block; font-size: 13px; color: var(--suave); margin: 12px 0 6px; }
+  .fila { display: flex; gap: 10px; }
+  .fila > div { flex: 1; }
+  .hoja .botones { display: flex; gap: 10px; margin-top: 18px; }
+  .hoja .botones button { flex: 1; padding: 13px; border-radius: 12px; background: var(--panel2); font-weight: 600; }
+  .hoja .botones .ok { background: var(--verde); color: #0d1a14; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cuenta atrás</h1>
+  <div class="aviso" id="aviso" hidden>
+    <span id="avisoTexto">Activa las notificaciones para ver la cuenta atrás cada vez que enciendas la pantalla.</span>
+    <button id="activar">Activar</button>
+  </div>
+
+  <section class="cal">
+    <div class="cal-cab">
+      <button id="mesAnt" aria-label="Mes anterior">‹</button>
+      <strong id="mesNombre"></strong>
+      <button id="mesSig" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="rejilla" id="rejilla"></div>
+  </section>
+
+  <div class="seccion">
+    <h2 id="tituloLista">Próximos objetivos</h2>
+    <button id="verTodos" hidden>Ver todos</button>
+  </div>
+  <div id="lista"></div>
+</main>
+
+<button class="fab" id="nuevo" aria-label="Nuevo objetivo">+</button>
+
+<div class="capa" id="capa">
+  <form class="hoja" id="form">
+    <h3 id="formTitulo">Nuevo objetivo</h3>
+    <label for="fTitulo">¿Qué es?</label>
+    <input id="fTitulo" required maxlength="80" placeholder="Ej.: Examen de mates">
+    <div class="fila">
+      <div><label for="fFecha">Fecha</label><input id="fFecha" type="date" required></div>
+      <div><label for="fHora">Hora (opcional)</label><input id="fHora" type="time"></div>
+    </div>
+    <label for="fTareas">Tareas (una por línea)</label>
+    <textarea id="fTareas" rows="4" placeholder="Repasar tema 1&#10;Hacer ejercicios&#10;Simulacro"></textarea>
+    <div class="botones">
+      <button type="button" id="cancelar">Cancelar</button>
+      <button type="submit" class="ok">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<script src="comun.js"></script>
+<script>
+const CLAVE = 'calendario-objetivos';
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let objetivos = [];
+try { objetivos = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch {}
+let mesVista = new Date(); mesVista.setDate(1);
+let diaSel = null;      // 'YYYY-MM-DD' o null
+let editando = null;    // id del objetivo que se edita
+
+// ---------- guardar y avisar al service worker ----------
+async function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(objetivos)); } catch {}
+  if ('caches' in window) {
+    const c = await caches.open('calendario-datos');
+    await c.put('objetivos.json', new Response(JSON.stringify(objetivos), { headers: { 'Content-Type': 'application/json' } }));
+  }
+  refrescarNotis();
+}
+
+async function refrescarNotis() {
+  if (!('serviceWorker' in navigator) || Notification.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker.ready;
+  await mostrarNotificaciones(reg, objetivos);
+}
+
+// ---------- calendario ----------
+function pintarCalendario() {
+  const y = mesVista.getFullYear(), m = mesVista.getMonth();
+  $('#mesNombre').textContent = `${MESES[m]} ${y}`;
+  const conObjetivo = new Set(objetivos.map(o => o.fecha));
+  const hoy = iso(new Date());
+  const primero = (new Date(y, m, 1).getDay() + 6) % 7; // lunes = 0
+  let html = ['L','M','X','J','V','S','D'].map(d => `<div class="sem">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(y, m, 1 - primero + i);
+    if (i >= 35 && d.getMonth() !== m) break;
+    const k = iso(d);
+    const cls = ['dia', d.getMonth() !== m && 'fuera', k === hoy && 'hoy', k === diaSel && 'sel'].filter(Boolean).join(' ');
+    html += `<button class="${cls}" data-dia="${k}">${d.getDate()}${conObjetivo.has(k) ? '<span class="punto"></span>' : ''}</button>`;
+  }
+  $('#rejilla').innerHTML = html;
+}
+
+$('#rejilla').addEventListener('click', e => {
+  const b = e.target.closest('[data-dia]');
+  if (!b) return;
+  const k = b.dataset.dia;
+  if (diaSel === k) { abrirForm(null, k); return; } // segundo toque: crear objetivo ese día
+  diaSel = k;
+  const [y, m] = k.split('-').map(Number);
+  mesVista = new Date(y, m - 1, 1);
+  pintar();
+});
+$('#mesAnt').onclick = () => { mesVista.setMonth(mesVista.getMonth() - 1); pintarCalendario(); };
+$('#mesSig').onclick = () => { mesVista.setMonth(mesVista.getMonth() + 1); pintarCalendario(); };
+$('#verTodos').onclick = () => { diaSel = null; pintar(); };
+
+// ---------- lista ----------
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0d1a14" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+function pintarLista() {
+  let lista = [...objetivos].sort((a, b) => fechaObjetivo(a) - fechaObjetivo(b));
+  if (diaSel) {
+    lista = lista.filter(o => o.fecha === diaSel);
+    const [y, m, d] = diaSel.split('-').map(Number);
+    $('#tituloLista').textContent = `${d} de ${MESES[m - 1]}`;
+  } else {
+    // próximos primero, los pasados al final
+    lista = [...lista.filter(o => diasHasta(o) >= 0), ...lista.filter(o => diasHasta(o) < 0).reverse()];
+    $('#tituloLista').textContent = 'Próximos objetivos';
+  }
+  $('#verTodos').hidden = !diaSel;
+
+  if (!lista.length) {
+    $('#lista').innerHTML = `<div class="vacio">${diaSel ? 'Nada este día. Toca otra vez el día o el botón + para añadir un objetivo.' : 'Aún no tienes objetivos. Pulsa + para crear el primero.'}</div>`;
+    return;
+  }
+  $('#lista').innerHTML = lista.map(o => {
+    const p = progreso(o);
+    const f = fechaObjetivo(o);
+    const fecha = f.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (o.hora ? ` · ${o.hora}` : '');
+    return `<article class="tarjeta${diasHasta(o) < 0 ? ' pasada' : ''}" data-id="${o.id}">
+      <div class="t-cab">
+        <div><div class="t-titulo">${esc(o.titulo)}</div><div class="t-fecha">${fecha}</div></div>
+        <div class="t-menu">
+          <button data-acc="noti" class="${o.notificar ? 'on' : ''}" aria-label="Notificación" title="Notificación">${o.notificar ? '🔔' : '🔕'}</button>
+          <button data-acc="editar" aria-label="Editar" title="Editar">✎</button>
+          <button data-acc="borrar" aria-label="Borrar" title="Borrar">🗑</button>
+        </div>
+      </div>
+      <div class="cuenta">${textoCuenta(o)}</div>
+      ${p.total ? `<div class="pct">Llevas <b>${p.pct}%</b> hecho · ${p.hechas} de ${p.total} tareas</div>
+      <div class="barra"><i style="width:${p.pct}%"></i></div>` : '<div class="pct">Sin tareas todavía</div><div style="height:12px"></div>'}
+      ${o.tareas.map(t => `<div class="tarea${t.hecha ? ' hecha' : ''}" data-tarea="${t.id}">
+        <button class="tick" data-acc="tick" aria-label="Marcar">${TICK}</button>
+        <span>${esc(t.texto)}</span>
+        <button class="borrar" data-acc="quitar" aria-label="Quitar tarea">×</button>
+      </div>`).join('')}
+      <form class="nueva-tarea" data-acc="anadir"><input placeholder="Añadir tarea…" maxlength="120"><button aria-label="Añadir">+</button></form>
+    </article>`;
+  }).join('');
+}
+
+$('#lista').addEventListener('click', e => {
+  const b = e.target.closest('button[data-acc]');
+  if (!b) return;
+  const o = objetivos.find(x => x.id === b.closest('[data-id]').dataset.id);
+  const acc = b.dataset.acc;
+  if (acc === 'tick' || acc === 'quitar') {
+    const tid = b.closest('[data-tarea]').dataset.tarea;
+    if (acc === 'tick') { const t = o.tareas.find(t => t.id === tid); t.hecha = !t.hecha; if (navigator.vibrate) navigator.vibrate(15); }
+    else o.tareas = o.tareas.filter(t => t.id !== tid);
+  } else if (acc === 'noti') o.notificar = !o.notificar;
+  else if (acc === 'editar') return abrirForm(o);
+  else if (acc === 'borrar') { if (!confirm(`¿Borrar «${o.titulo}»?`)) return; objetivos = objetivos.filter(x => x !== o); }
+  guardar(); pintar();
+});
+
+$('#lista').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = e.target.querySelector('input');
+  const texto = input.value.trim();
+  if (!texto) return;
+  objetivos.find(x => x.id === e.target.closest('[data-id]').dataset.id).tareas.push({ id: uid(), texto, hecha: false });
+  guardar(); pintar();
+  const nuevo = document.querySelector(`[data-id="${e.target.closest('[data-id]').dataset.id}"] .nueva-tarea input`);
+  if (nuevo) nuevo.focus();
+});
+
+// ---------- formulario ----------
+function abrirForm(o, fecha) {
+  editando = o ? o.id : null;
+  $('#formTitulo').textContent = o ? 'Editar objetivo' : 'Nuevo objetivo';
+  $('#fTitulo').value = o ? o.titulo : '';
+  $('#fFecha').value = o ? o.fecha : (fecha || diaSel || iso(new Date()));
+  $('#fHora').value = o ? (o.hora || '') : '';
+  $('#fTareas').value = o ? o.tareas.map(t => t.texto).join('\n') : '';
+  $('#capa').classList.add('abierta');
+  setTimeout(() => $('#fTitulo').focus(), 50);
+}
+const cerrarForm = () => $('#capa').classList.remove('abierta');
+$('#nuevo').onclick = () => abrirForm(null);
+$('#cancelar').onclick = cerrarForm;
+$('#capa').addEventListener('click', e => { if (e.target.id === 'capa') cerrarForm(); });
+
+$('#form').addEventListener('submit', e => {
+  e.preventDefault();
+  const lineas = $('#fTareas').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const datos = { titulo: $('#fTitulo').value.trim(), fecha: $('#fFecha').value, hora: $('#fHora').value };
+  if (editando) {
+    const o = objetivos.find(x => x.id === editando);
+    const previas = new Map(o.tareas.map(t => [t.texto, t]));
+    Object.assign(o, datos, { tareas: lineas.map(t => previas.get(t) || { id: uid(), texto: t, hecha: false }) });
+  } else {
+    objetivos.push({ id: uid(), ...datos, notificar: true, tareas: lineas.map(t => ({ id: uid(), texto: t, hecha: false })) });
+    pedirPermiso();
+  }
+  diaSel = datos.fecha;
+  const [y, m] = datos.fecha.split('-').map(Number);
+  mesVista = new Date(y, m - 1, 1);
+  cerrarForm(); guardar(); pintar();
+});
+
+// ---------- notificaciones ----------
+function pintarAviso() {
+  const aviso = $('#aviso');
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+    aviso.hidden = false; $('#activar').hidden = true;
+    $('#avisoTexto').textContent = 'Este navegador no permite notificaciones. En Android usa Chrome y abre la página desde una dirección https.';
+    return;
+  }
+  if (Notification.permission === 'granted') { aviso.hidden = true; return; }
+  aviso.hidden = false;
+  $('#activar').hidden = Notification.permission === 'denied';
+  if (Notification.permission === 'denied')
+    $('#avisoTexto').textContent = 'Las notificaciones están bloqueadas. Actívalas en los ajustes del navegador para esta página.';
+}
+
+async function pedirPermiso() {
+  if (!('Notification' in window) || Notification.permission !== 'default') return;
+  await Notification.requestPermission();
+  pintarAviso();
+  await registrarSegundoPlano();
+  refrescarNotis();
+}
+$('#activar').onclick = pedirPermiso;
+
+async function registrarSegundoPlano() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (!('periodicSync' in reg)) return;
+    const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+    if (st.state === 'granted') await reg.periodicSync.register('refrescar', { minInterval: 60 * 60 * 1000 });
+  } catch {}
+}
+
+// ---------- arranque ----------
+function pintar() { pintarCalendario(); pintarLista(); }
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => { registrarSegundoPlano(); guardar(); }).catch(() => {});
+}
+pintarAviso();
+pintar();
+
+// Mientras la app está abierta, actualiza la cuenta cada minuto.
+setInterval(() => {
+  if (!document.activeElement || !document.activeElement.closest('#lista')) pintarLista();
+  refrescarNotis();
+}, 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintar(); refrescarNotis(); } });
+</script>
+</body>
+</html>
